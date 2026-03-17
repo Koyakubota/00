@@ -1,125 +1,253 @@
+```html
 <!DOCTYPE html>
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<title>ガチャゲーム</title>
+<title>高校受験対策クイズ（300問）</title>
 
 <style>
+
 body{
-    font-family: sans-serif;
-    background: linear-gradient(135deg,#1e3c72,#2a5298);
-    color:white;
-    text-align:center;
-    padding-top:100px;
+font-family:sans-serif;
+background:linear-gradient(135deg,#4facfe,#00f2fe);
+text-align:center;
+padding:30px;
+}
+
+.container{
+background:white;
+padding:30px;
+border-radius:10px;
+width:650px;
+max-width:95%;
+margin:auto;
+box-shadow:0 5px 15px rgba(0,0,0,0.2);
 }
 
 h1{
-    font-size:40px;
+margin-bottom:10px;
 }
 
-#gachaBtn{
-    font-size:25px;
-    padding:15px 40px;
-    border:none;
-    border-radius:10px;
-    background:gold;
-    cursor:pointer;
+#category{
+font-size:14px;
+color:#555;
+margin-bottom:10px;
 }
 
-#gachaBtn:hover{
-    transform:scale(1.1);
+#question{
+font-size:20px;
+margin:20px 0;
+}
+
+input{
+width:80%;
+padding:12px;
+font-size:16px;
+}
+
+button{
+padding:10px 20px;
+margin-top:15px;
+font-size:16px;
+cursor:pointer;
+border:none;
+background:#3498db;
+color:white;
+border-radius:5px;
+}
+
+button:hover{
+background:#2980b9;
 }
 
 #result{
-    margin-top:40px;
-    font-size:30px;
+margin-top:15px;
+font-weight:bold;
 }
 
-.card{
-    margin:20px auto;
-    width:200px;
-    height:250px;
-    border-radius:15px;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    font-size:28px;
-    font-weight:bold;
-    box-shadow:0 0 20px rgba(0,0,0,0.5);
+#nextBtn{
+display:none;
 }
+
+.progress{
+margin-top:10px;
+font-size:14px;
+color:#666;
+}
+
 </style>
 
 </head>
-
 <body>
 
-<h1>🎲 ガチャゲーム</h1>
+<div class="container">
 
-<button id="gachaBtn">ガチャを回す</button>
+<h1>高校受験対策クイズ</h1>
+
+<div class="progress" id="progress"></div>
+
+<div id="category"></div>
+
+<div id="question"></div>
+
+<input id="answer" placeholder="答えを入力">
+
+<br>
+
+<button onclick="checkAnswer()">回答</button>
 
 <div id="result"></div>
 
+<button id="nextBtn" onclick="nextQuestion()">次の問題</button>
+
+<div id="score"></div>
+
+</div>
+
 <script>
 
-const characters = [
-{ name:"スライム", rarity:1 },
-{ name:"ゴブリン", rarity:2 },
-{ name:"ナイト", rarity:3 },
-{ name:"ドラゴン", rarity:4 },
-{ name:"神龍", rarity:5 }
+let questions=[];
+
+function generateQuestions(){
+
+// 英語
+const english=[
+["英語で『水』は？","water"],
+["英語で『昨日』は？","yesterday"],
+["英語で『学校』は？","school"],
+["英語で『犬』は？","dog"],
+["英語で『本』は？","book"]
 ];
 
-function getColor(rarity){
 
-if(rarity==1) return "#888";
-if(rarity==2) return "#4CAF50";
-if(rarity==3) return "#2196F3";
-if(rarity==4) return "#9C27B0";
-if(rarity==5) return "gold";
+// 数学
+const math=[
+["7+8は？","15"],
+["9×6は？","54"],
+["√9は？","3"],
+["x+5=12のときxは？","7"],
+["12÷3は？","4"]
+];
+
+
+// 理科
+const science=[
+["水の化学式は？","h2o"],
+["地球の衛星は？","月"],
+["光合成で吸収する気体は？","二酸化炭素"],
+["太陽系の中心は？","太陽"],
+["植物が酸素を出す働きは？","光合成"]
+];
+
+
+// 社会
+const social=[
+["日本の首都は？","東京"],
+["日本で一番高い山は？","富士山"],
+["鎌倉幕府を開いた人物は？","源頼朝"],
+["現在の元号は？","令和"],
+["織田信長が討たれた事件は？","本能寺の変"]
+];
+
+const categories=[
+["英語",english],
+["数学",math],
+["理科",science],
+["社会",social]
+];
+
+for(let i=0;i<300;i++){
+
+let cat=categories[Math.floor(Math.random()*categories.length)];
+let q=cat[1][Math.floor(Math.random()*cat[1].length)];
+
+questions.push({
+category:cat[0],
+q:q[0],
+a:q[1]
+});
 
 }
 
-function draw(){
+}
 
-let rand = Math.random();
+generateQuestions();
 
-let rarity;
+let current=0;
+let score=0;
 
-if(rand < 0.5) rarity = 1;
-else if(rand < 0.75) rarity = 2;
-else if(rand < 0.9) rarity = 3;
-else if(rand < 0.98) rarity = 4;
-else rarity = 5;
+function normalize(text){
+return text.trim().toLowerCase();
+}
 
-let pool = characters.filter(c=>c.rarity==rarity);
-let char = pool[Math.floor(Math.random()*pool.length)];
+function showQuestion(){
 
-showResult(char);
+let q=questions[current];
+
+document.getElementById("category").textContent="分野: "+q.category;
+
+document.getElementById("question").textContent=q.q;
+
+document.getElementById("progress").textContent=
+"問題 "+(current+1)+" / "+questions.length;
+
+document.getElementById("answer").value="";
+document.getElementById("result").textContent="";
+document.getElementById("nextBtn").style.display="none";
 
 }
 
-function showResult(char){
+function checkAnswer(){
 
-let result = document.getElementById("result");
+let input=normalize(document.getElementById("answer").value);
+let correct=normalize(questions[current].a);
 
-result.innerHTML = "ガチャ中...";
+if(input===correct){
 
-setTimeout(()=>{
+document.getElementById("result").textContent="正解！";
+score++;
 
-result.innerHTML = `
-<div class="card" style="background:${getColor(char.rarity)}">
-${char.name}
-</div>
-<p>${"★".repeat(char.rarity)}</p>
-`;
+}else{
 
-},1000);
+document.getElementById("result").textContent=
+"不正解 正しい答え: "+questions[current].a;
 
 }
 
-document.getElementById("gachaBtn").onclick = draw;
+document.getElementById("nextBtn").style.display="inline";
+
+}
+
+function nextQuestion(){
+
+current++;
+
+if(current<questions.length){
+
+showQuestion();
+
+}else{
+
+showScore();
+
+}
+
+}
+
+function showScore(){
+
+document.querySelector(".container").innerHTML=
+"<h1>結果</h1>"+
+"<h2>"+score+" / "+questions.length+" 問正解</h2>"+
+"<p>正答率: "+Math.round(score/questions.length*100)+"%</p>";
+
+}
+
+showQuestion();
 
 </script>
 
 </body>
 </html>
+```
+
